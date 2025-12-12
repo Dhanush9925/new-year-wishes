@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Happy New Year 🎉</title>
+<style>
+    body {
+        margin: 0;
+        padding: 0;
+        background: black;
+        overflow: hidden;
+        font-family: monospace;
+        text-align: center;
+    }
+    #greetings {
+        position: absolute;
+        top: 20%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        font-size: 6vw;
+        color: cyan;
+        z-index: 10;
+        opacity: 0;
+        transition: opacity 1s;
+    }
+    #countdown {
+        position: absolute;
+        top: 40%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        font-size: 8vw;
+        color: white;
+        z-index: 10;
+        display: none;
+    }
+    #message {
+        position: absolute;
+        top: 50%;
+        left: 50%;
+        transform: translate(-50%, -50%);
+        font-size: 10vw;
+        font-weight: bold;
+        color: yellow;
+        display: none;
+        z-index: 10;
+    }
+    canvas {
+        position: absolute;
+        top: 0;
+        left: 0;
+        z-index: 1;
+    }
+</style>
+</head>
+<body>
+
+<div id="greetings"></div>
+<div id="countdown"></div>
+<div id="message"></div>
+<canvas id="fireworks"></canvas>
+
+<script>
+const canvas = document.getElementById('fireworks');
+const ctx = canvas.getContext('2d');
+
+let width = canvas.width = window.innerWidth;
+let height = canvas.height = window.innerHeight;
+
+window.addEventListener('resize', () => {
+    width = canvas.width = window.innerWidth;
+    height = canvas.height = window.innerHeight;
+});
+
+const nextYear = new Date().getFullYear() + 1;
+const newYearDate = new Date(`January 1, ${nextYear} 00:00:00`);
+
+const greetingsEl = document.getElementById('greetings');
+const countdownEl = document.getElementById('countdown');
+const messageEl = document.getElementById('message');
+
+// Welcome greetings sequence
+const greetings = [
+    "Welcome to the New Year Celebration!",
+    "Get ready for fireworks!",
+    `Countdown to ${nextYear} begins!`
+];
+
+let greetIndex = 0;
+
+function showGreeting() {
+    if (greetIndex < greetings.length) {
+        greetingsEl.textContent = greetings[greetIndex];
+        greetingsEl.style.opacity = 1;
+        setTimeout(() => {
+            greetingsEl.style.opacity = 0;
+            greetIndex++;
+            setTimeout(showGreeting, 1000);
+        }, 3000); // show each greeting for 3 seconds
+    } else {
+        greetingsEl.style.display = 'none';
+        countdownEl.style.display = 'block';
+        startCountdown();
+    }
+}
+
+function startCountdown() {
+    updateCountdown();
+    countdownInterval = setInterval(updateCountdown, 1000);
+}
+
+// Countdown
+let countdownInterval;
+function updateCountdown() {
+    const now = new Date();
+    const diff = newYearDate - now;
+    if (diff <= 0) {
+        countdownEl.style.display = 'none';
+        messageEl.textContent = `🎉 HAPPY NEW YEAR ${nextYear} 🎉`;
+        messageEl.style.display = 'block';
+        startFireworks();
+        clearInterval(countdownInterval);
+    } else {
+        const days = Math.floor(diff / (1000 * 60 * 60 * 24));
+        const hours = Math.floor((diff / (1000 * 60 * 60)) % 24);
+        const minutes = Math.floor((diff / (1000 * 60)) % 60);
+        const seconds = Math.floor((diff / 1000) % 60);
+        countdownEl.textContent = `${days}d ${hours}h ${minutes}m ${seconds}s`;
+    }
+}
+
+// Fireworks particles
+const fireworks = [];
+const particles = [];
+
+function random(min, max) { return Math.random() * (max - min) + min; }
+
+class Firework {
+    constructor(x, y) {
+        this.x = x;
+        this.y = height;
+        this.targetY = y;
+        this.speed = random(5, 10);
+        this.exploded = false;
+    }
+    update() {
+        if (!this.exploded) {
+            this.y -= this.speed;
+            if (this.y <= this.targetY) {
+                this.explode();
+                this.exploded = true;
+            }
+        }
+    }
+    explode() {
+        const count = 30;
+        for (let i = 0; i < count; i++) {
+            particles.push(new Particle(this.x, this.y));
+        }
+    }
+    draw() {
+        if (!this.exploded) {
+            ctx.beginPath();
+            ctx.arc(this.x, this.y, 3, 0, Math.PI * 2);
+            ctx.fillStyle = 'white';
+            ctx.fill();
+        }
+    }
+}
+
+class Particle {
+    constructor(x, y) {
+        this.x = x;
+        this.y = y;
+        this.speedX = random(-5, 5);
+        this.speedY = random(-5, 5);
+        this.alpha = 1;
+        this.color = `hsl(${Math.random() * 360}, 100%, 50%)`;
+    }
+    update() {
+        this.x += this.speedX;
+        this.y += this.speedY;
+        this.alpha -= 0.02;
+    }
+    draw() {
+        ctx.globalAlpha = this.alpha;
+        ctx.beginPath();
+        ctx.arc(this.x, this.y, 3, 0, Math.PI * 2);
+        ctx.fillStyle = this.color;
+        ctx.fill();
+        ctx.globalAlpha = 1;
+    }
+}
+
+function startFireworks() {
+    setInterval(() => {
+        fireworks.push(new Firework(random(50, width - 50), random(50, height / 2)));
+    }, 300);
+    animate();
+}
+
+function animate() {
+    ctx.fillStyle = 'rgba(0,0,0,0.2)';
+    ctx.fillRect(0, 0, width, height);
+
+    fireworks.forEach((fw, i) => {
+        fw.update();
+        fw.draw();
+        if (fw.exploded) fireworks.splice(i, 1);
+    });
+
+    particles.forEach((p, i) => {
+        p.update();
+        p.draw();
+        if (p.alpha <= 0) particles.splice(i, 1);
+    });
+
+    requestAnimationFrame(animate);
+}
+
+// Start greetings sequence
+showGreeting();
+</script>
+
+</body>
+</html>
